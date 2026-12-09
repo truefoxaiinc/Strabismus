@@ -11,6 +11,7 @@ from app.core.config import settings
 from app.models.image import ImagePurpose
 
 ALLOWED_IMAGE_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+IMAGE_FORMAT_TYPES = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
 
 
 @dataclass(frozen=True)
@@ -35,15 +36,21 @@ class LocalPrivateStorage:
 
         data = await upload.read(settings.max_upload_bytes + 1)
         if not data or len(data) > settings.max_upload_bytes:
-            raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Image exceeds size limit")
+            raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Image exceeds size limit")
 
         try:
             from io import BytesIO
 
             with Image.open(BytesIO(data)) as image:
+                detected_content_type = IMAGE_FORMAT_TYPES.get(image.format or "")
                 image.verify()
         except (UnidentifiedImageError, OSError) as exc:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Invalid image content") from exc
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Invalid image content") from exc
+        if detected_content_type != upload.content_type:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "Image type does not match its content",
+            )
 
         relative = Path(str(user_id)) / purpose.value / f"{uuid4().hex}{suffix}"
         target = (self.root / relative).resolve()

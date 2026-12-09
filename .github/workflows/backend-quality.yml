@@ -1,0 +1,70 @@
+name: Backend quality
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e '.[dev,quality]'
+      - name: Lint
+        run: ruff check .
+      - name: Test with branch coverage
+        run: pytest --cov=app --cov-branch --cov-report=term-missing --cov-report=xml --cov-fail-under=85
+      - name: Static application security scan
+        run: bandit -q -r app -ll
+      - name: Dependency vulnerability audit
+        run: pip-audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: coverage.xml
+
+  postgres-migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: strabismus_test
+          POSTGRES_USER: strabismus
+          POSTGRES_PASSWORD: strabismus
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U strabismus -d strabismus_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_ENV: testing
+      SECRET_KEY: migration-test-secret-key-at-least-32-characters
+      DATABASE_URL: postgresql+psycopg://strabismus:strabismus@localhost:5432/strabismus_test
+      ALLOWED_ORIGINS: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -e .
+      - name: Upgrade, downgrade, and re-upgrade schema
+        run: |
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
