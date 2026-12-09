@@ -61,9 +61,31 @@ uvicorn app.main:app --reload
 Run checks:
 
 ```bash
-ruff check .
-pytest -q
+make lint
+make test-cov
 ```
+
+The automated suite covers the complete API contract, authentication and token misuse,
+cross-user/IDOR isolation, password reset replay, upload validation, private file lifecycle,
+CORS and security headers, pagination, OpenAPI, configuration, migrations, and bounded latency
+smoke tests. Pull requests also run Bandit and dependency vulnerability auditing.
+
+Run the security checks locally with:
+
+```bash
+python -m pip install -e '.[quality]'
+make security
+```
+
+For repeatable authenticated load testing, start the API and run:
+
+```bash
+python -m pip install -e '.[load]'
+make load-test
+```
+
+The `API performance` GitHub Actions workflow provides a manually configurable disposable load
+test and uploads the Locust CSV results as an artifact.
 
 ## Docker
 
@@ -75,7 +97,8 @@ curl http://127.0.0.1:8000/health
 ```
 
 The API binds to loopback by default. Put it behind an HTTPS reverse proxy and keep PostgreSQL,
-Redis, and private object storage off the public network.
+Redis, and private object storage off the public network. Set `FORWARDED_ALLOW_IPS` to only the
+actual reverse-proxy IP or network; never use `*` in production.
 
 ## Privacy decision
 

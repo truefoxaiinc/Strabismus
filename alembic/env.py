@@ -8,7 +8,9 @@ from app.db.base import Base
 from app.models import ImageAsset, PasswordReset, ScreeningResult, User  # noqa: F401
 
 config = context.config
-sync_database_url = settings.database_url.replace("+psycopg", "").replace("+aiosqlite", "")
+# Alembic is synchronous. psycopg 3 supports sync URLs as-is; only remove the
+# async-only SQLite driver when migrations are run against a local SQLite DB.
+sync_database_url = settings.database_url.replace("+aiosqlite", "")
 config.set_main_option("sqlalchemy.url", sync_database_url)
 if config.config_file_name:
     fileConfig(config.config_file_name)

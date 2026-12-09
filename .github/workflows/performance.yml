@@ -1,0 +1,55 @@
+name: API performance
+
+on:
+  workflow_dispatch:
+    inputs:
+      users:
+        description: Concurrent users
+        required: true
+        default: "20"
+      duration:
+        description: Test duration
+        required: true
+        default: 60s
+
+permissions:
+  contents: read
+
+jobs:
+  locust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure disposable environment
+        run: |
+          cp .env.example .env
+          echo 'FORWARDED_ALLOW_IPS=*' >> .env
+      - name: Start API
+        run: docker compose up -d --build
+      - name: Wait for readiness
+        run: |
+          for attempt in {1..30}; do
+            curl --fail --silent http://127.0.0.1:8000/ready && exit 0
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -e '.[load]'
+      - name: Run authenticated load test
+        run: >-
+          locust -f performance/locustfile.py --headless
+          -u ${{ inputs.users }} -r 5 -t ${{ inputs.duration }}
+          --host http://127.0.0.1:8000
+          --csv performance-results --only-summary
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-results
+          path: performance-results*.csv
+      - if: always()
+        run: docker compose down -v

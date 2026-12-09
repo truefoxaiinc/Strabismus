@@ -4,6 +4,11 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.pyc
+*.egg-info/
 uploads/
 test.db
+.coverage
+coverage.xml
+.test-artifacts/
+performance-results*.csv
 
