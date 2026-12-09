@@ -65,7 +65,7 @@ async def test_result_can_reference_only_owners_screening_image(
         "/api/v1/images/screening",
         files={"image": ("eye.png", image_bytes(), "image/png")},
     )
-<<<<<<< HEAD
+    assert upload.status_code == 201
     image_id = upload.json()["id"]
     own = await authenticated_client.post("/api/v1/results", json=result_payload(image_id=image_id))
     assert own.status_code == 201
@@ -77,62 +77,3 @@ async def test_result_can_reference_only_owners_screening_image(
 
 async def test_invalid_result_uuid_returns_validation_error(authenticated_client: AsyncClient):
     assert (await authenticated_client.get("/api/v1/results/not-a-uuid")).status_code == 422
-=======
-    assert response.status_code == 403
-
-
-async def test_results_are_private_and_not_found_for_other_users(authenticated_client, client):
-    created = await authenticated_client.post(
-        "/api/v1/results",
-        json={
-            "status": "orthotropic",
-            "deviation_type": "none",
-            "algorithm_version": "mobile-1.0.0",
-        },
-    )
-    assert created.status_code == 201
-
-    await client.post(
-        "/api/v1/auth/register",
-        json={"email": "other@example.com", "password": "StrongPass123!", "full_name": "Other User"},
-    )
-    other_login = await client.post(
-        "/api/v1/auth/login",
-        json={"email": "other@example.com", "password": "StrongPass123!"},
-    )
-    other_headers = {"Authorization": f"Bearer {other_login.json()['access_token']}"}
-
-    hidden_result = await client.get(f"/api/v1/results/{created.json()['id']}", headers=other_headers)
-    empty_latest = await client.get("/api/v1/results/latest", headers=other_headers)
-    assert hidden_result.status_code == 404
-    assert empty_latest.status_code == 404
-
-
-async def test_result_validation_and_pagination(authenticated_client):
-    invalid = await authenticated_client.post(
-        "/api/v1/results",
-        json={
-            "status": "orthotropic",
-            "deviation_type": "none",
-            "confidence": 1.1,
-            "algorithm_version": "mobile-1.0.0",
-        },
-    )
-    assert invalid.status_code == 422
-
-    invalid_page = await authenticated_client.get("/api/v1/results?page=0")
-    invalid_page_size = await authenticated_client.get("/api/v1/results?page_size=101")
-    assert invalid_page.status_code == 422
-    assert invalid_page_size.status_code == 422
-
-    missing_image = await authenticated_client.post(
-        "/api/v1/results",
-        json={
-            "image_id": "00000000-0000-0000-0000-000000000001",
-            "status": "orthotropic",
-            "deviation_type": "none",
-            "algorithm_version": "mobile-1.0.0",
-        },
-    )
-    assert missing_image.status_code == 404
->>>>>>> 5bba50d (Add API automation tests and CI)

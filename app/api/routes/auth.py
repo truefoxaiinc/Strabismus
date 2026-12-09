@@ -122,20 +122,11 @@ async def reset_password(payload: ResetPasswordRequest, db: DbSession) -> Messag
     record = await db.scalar(
         select(PasswordReset).where(PasswordReset.token_hash == token_digest(payload.token))
     )
-<<<<<<< HEAD
     expires_at = record.expires_at if record is not None else None
     if expires_at is not None and expires_at.tzinfo is None:
         # SQLite drops timezone metadata; PostgreSQL keeps it.
         expires_at = expires_at.replace(tzinfo=UTC)
     if record is None or record.used or expires_at is None or expires_at <= datetime.now(UTC):
-=======
-    if record is None or record.used:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid or expired reset token")
-    expires_at = record.expires_at
-    if expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=UTC)
-    if expires_at <= datetime.now(UTC):
->>>>>>> 5bba50d (Add API automation tests and CI)
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid or expired reset token")
     user = await db.get(User, record.user_id)
     if user is None or str(user.id) != decoded.get("sub"):

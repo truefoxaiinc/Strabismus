@@ -1,6 +1,5 @@
 import os
 import shutil
-<<<<<<< HEAD
 from collections.abc import AsyncIterator
 from pathlib import Path
 
@@ -10,19 +9,6 @@ os.environ["SECRET_KEY"] = "test-secret-key-that-is-at-least-32-characters-long"
 os.environ["UPLOAD_DIR"] = ".test-artifacts/uploads"
 os.environ["ALLOWED_ORIGINS"] = "http://localhost:3000,https://app.example.com"
 os.environ["SCREENING_UPLOAD_ENABLED"] = "false"
-=======
-import uuid
-from pathlib import Path
-
-os.environ.update(
-    {
-        "APP_ENV": "testing",
-        "DATABASE_URL": "sqlite+aiosqlite:///:memory:",
-        "SECRET_KEY": "test-secret-key-that-is-long-enough",
-        "SCREENING_UPLOAD_ENABLED": "false",
-    }
-)
->>>>>>> 5bba50d (Add API automation tests and CI)
 
 import pytest
 import pytest_asyncio
@@ -32,7 +18,6 @@ from app.core.config import settings
 from app.db.base import Base
 from app.db.session import engine
 from app.main import app
-<<<<<<< HEAD
 from app.services.rate_limit import _buckets
 from app.services.storage import storage
 
@@ -54,29 +39,12 @@ def isolated_process_state(monkeypatch: pytest.MonkeyPatch):
 @pytest_asyncio.fixture(autouse=True)
 async def database() -> AsyncIterator[None]:
     TEST_ROOT.mkdir(exist_ok=True)
-=======
-from app.services import rate_limit
-from app.services.storage import storage
-
-
-@pytest_asyncio.fixture(autouse=True)
-async def database(monkeypatch):
-    upload_root = Path(__file__).resolve().parent.parent / "test-uploads" / uuid.uuid4().hex
-    upload_root.mkdir(parents=True)
-    rate_limit._buckets.clear()
-    monkeypatch.setattr(storage, "root", upload_root)
->>>>>>> 5bba50d (Add API automation tests and CI)
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
-    try:
-        yield
-    finally:
-        try:
-            async with engine.begin() as connection:
-                await connection.run_sync(Base.metadata.drop_all)
-            await engine.dispose()
-        finally:
-            shutil.rmtree(upload_root)
+    yield
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.drop_all)
+    await engine.dispose()
 
 
 @pytest_asyncio.fixture

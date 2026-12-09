@@ -87,7 +87,6 @@ async def test_forgot_password_does_not_reveal_account(client: AsyncClient, user
     await client.post("/api/v1/auth/register", json=user_payload)
     existing = await client.post("/api/v1/auth/forgot-password", json={"email": user_payload["email"]})
     missing = await client.post("/api/v1/auth/forgot-password", json={"email": "missing@example.com"})
-<<<<<<< HEAD
     assert existing.status_code == missing.status_code == 200
     assert existing.json() == missing.json()
 
@@ -136,82 +135,3 @@ async def test_login_rate_limit(client: AsyncClient):
     for _ in range(8):
         assert (await client.post("/api/v1/auth/login", json=payload)).status_code == 401
     assert (await client.post("/api/v1/auth/login", json=payload)).status_code == 429
-=======
-    assert missing.status_code == 200
-    assert "If the account exists" in missing.json()["message"]
-
-
-async def test_auth_validation_and_invalid_login(client):
-    invalid_registration = await client.post(
-        "/api/v1/auth/register",
-        json={"email": "not-an-email", "password": "short", "full_name": "A"},
-    )
-    assert invalid_registration.status_code == 422
-
-    invalid_login = await client.post(
-        "/api/v1/auth/login",
-        json={"email": "missing@example.com", "password": "WrongPassword123!"},
-    )
-    assert invalid_login.status_code == 401
-
-
-async def test_refresh_rejects_access_token_and_issues_new_tokens(client):
-    await client.post(
-        "/api/v1/auth/register",
-        json={"email": "refresh@example.com", "password": "StrongPass123!", "full_name": "Refresh User"},
-    )
-    login = await client.post(
-        "/api/v1/auth/login",
-        json={"email": "refresh@example.com", "password": "StrongPass123!"},
-    )
-    tokens = login.json()
-
-    refreshed = await client.post("/api/v1/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
-    assert refreshed.status_code == 200
-    assert refreshed.json()["access_token"] != tokens["access_token"]
-
-    invalid_refresh = await client.post(
-        "/api/v1/auth/refresh",
-        json={"refresh_token": tokens["access_token"]},
-    )
-    assert invalid_refresh.status_code == 401
-
-
-async def test_password_reset_token_is_single_use(client, monkeypatch):
-    await client.post(
-        "/api/v1/auth/register",
-        json={"email": "reset@example.com", "password": "StrongPass123!", "full_name": "Reset User"},
-    )
-    reset_tokens = []
-
-    async def capture_reset_token(email, token):
-        reset_tokens.append(token)
-
-    monkeypatch.setattr("app.api.routes.auth.send_password_reset", capture_reset_token)
-    response = await client.post("/api/v1/auth/forgot-password", json={"email": "reset@example.com"})
-    assert response.status_code == 200
-    assert len(reset_tokens) == 1
-
-    reset = await client.post(
-        "/api/v1/auth/reset-password",
-        json={"token": reset_tokens[0], "new_password": "NewStrongPass123!"},
-    )
-    assert reset.status_code == 200
-
-    replay = await client.post(
-        "/api/v1/auth/reset-password",
-        json={"token": reset_tokens[0], "new_password": "AnotherStrongPass123!"},
-    )
-    assert replay.status_code == 400
-
-    old_password = await client.post(
-        "/api/v1/auth/login",
-        json={"email": "reset@example.com", "password": "StrongPass123!"},
-    )
-    new_password = await client.post(
-        "/api/v1/auth/login",
-        json={"email": "reset@example.com", "password": "NewStrongPass123!"},
-    )
-    assert old_password.status_code == 401
-    assert new_password.status_code == 200
->>>>>>> 5bba50d (Add API automation tests and CI)
