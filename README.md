@@ -65,6 +65,7 @@ make lint
 make test-cov
 ```
 
+<<<<<<< HEAD
 The automated suite covers the complete API contract, authentication and token misuse,
 cross-user/IDOR isolation, password reset replay, upload validation, private file lifecycle,
 CORS and security headers, pagination, OpenAPI, configuration, migrations, and bounded latency
@@ -86,6 +87,16 @@ make load-test
 
 The `API performance` GitHub Actions workflow provides a manually configurable disposable load
 test and uploads the Locust CSV results as an artifact.
+=======
+The API automation suite uses pytest and HTTPX against the FastAPI ASGI app, with an isolated
+in-memory SQLite database and temporary image storage for each test. It exercises authentication,
+profile and image access, result ownership and validation, and operational endpoints. Browser
+Playwright tests are not included because this repository contains no web frontend; use Playwright
+in the frontend repository for browser workflows.
+
+GitHub Actions runs lint and tests on every push and pull request. Install the project and test
+dependencies locally with `python -m pip install -e '.[dev]'`.
+>>>>>>> 5bba50d (Add API automation tests and CI)
 
 ## Docker
 

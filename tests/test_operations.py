@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 from httpx import AsyncClient
 
 
@@ -33,3 +34,21 @@ async def test_cors_allows_configured_origin_only(client: AsyncClient):
     )
     assert allowed.headers["access-control-allow-origin"] == "https://app.example.com"
     assert "access-control-allow-origin" not in denied.headers
+=======
+async def test_health_endpoint_returns_security_headers(client):
+    response = await client.get("/health", headers={"X-Request-ID": "test-request-123"})
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "healthy"}
+    assert response.headers["x-request-id"] == "test-request-123"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["cache-control"] == "no-store"
+
+
+async def test_readiness_endpoint_checks_database(client):
+    response = await client.get("/ready")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready"}
+>>>>>>> 5bba50d (Add API automation tests and CI)

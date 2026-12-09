@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 from datetime import datetime
 
 from httpx import AsyncClient
@@ -40,3 +41,27 @@ async def test_screening_upload_requires_authentication(client: AsyncClient, mon
         files={"image": ("eye.png", image_bytes(), "image/png")},
     )
     assert response.status_code == 401
+=======
+from io import BytesIO
+
+from PIL import Image
+
+from app.core.config import settings
+
+
+async def test_screening_upload_returns_expiring_private_asset(authenticated_client, monkeypatch):
+    buffer = BytesIO()
+    Image.new("RGB", (2, 2), color="blue").save(buffer, format="PNG")
+    monkeypatch.setattr(settings, "screening_upload_enabled", True)
+
+    response = await authenticated_client.post(
+        "/api/v1/images/screening",
+        files={"image": ("screening.png", buffer.getvalue(), "image/png")},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["purpose"] == "screening"
+    assert response.json()["content_type"] == "image/png"
+    assert response.json()["byte_size"] == len(buffer.getvalue())
+    assert response.json()["expires_at"] is not None
+>>>>>>> 5bba50d (Add API automation tests and CI)
