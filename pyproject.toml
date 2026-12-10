@@ -20,6 +20,14 @@ dependencies = [
   "email-validator>=2.2,<3",
   "redis>=5.2,<6",
   "pillow>=13,<14",
+  "pillow-heif>=0.18,<2",
+  "numpy>=1.26,<3",
+  "opencv-python-headless>=4.10,<5",
+  "mediapipe>=0.10.14,<1",
+  "torch>=2.2,<3",
+  "open-clip-torch>=2.26,<3",
+  "scikit-learn>=1.5,<2",
+  "joblib>=1.4,<2",
 ]
 
 [project.optional-dependencies]
@@ -60,4 +68,3 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 ignore = ["B008"]
-
