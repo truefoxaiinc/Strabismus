@@ -19,11 +19,18 @@ async def test_profile_requires_authentication(client):
 async def test_profile_update_trims_fields_and_validates(authenticated_client):
     updated = await authenticated_client.patch(
         "/api/v1/users/me",
-        json={"full_name": "  Updated User  ", "phone": "  +1 555 0100  ", "date_of_birth": "1990-01-02"},
+        json={
+            "full_name": "  Updated User  ",
+            "gender": "  female  ",
+            "country": "  United States  ",
+            "date_of_birth": "1990-01-02",
+        },
     )
     assert updated.status_code == 200
     assert updated.json()["full_name"] == "Updated User"
-    assert updated.json()["phone"] == "+1 555 0100"
+    assert updated.json()["gender"] == "female"
+    assert updated.json()["country"] == "United States"
+    assert "phone" not in updated.json()
     assert updated.json()["date_of_birth"] == "1990-01-02"
     assert "password_hash" not in updated.json()
 

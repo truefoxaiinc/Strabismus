@@ -9,10 +9,19 @@ from app.core.security import create_token, decode_token
 async def test_register_normalizes_email_and_hides_sensitive_fields(client: AsyncClient):
     response = await client.post(
         "/api/v1/auth/register",
-        json={"email": "USER@Example.COM", "password": "StrongPass123!", "full_name": "Test User"},
+        json={
+            "email": "USER@Example.COM",
+            "password": "StrongPass123!",
+            "full_name": "Test User",
+            "gender": "  female  ",
+            "country": "  India  ",
+        },
     )
     assert response.status_code == 201
     assert response.json()["email"] == "user@example.com"
+    assert response.json()["gender"] == "female"
+    assert response.json()["country"] == "India"
+    assert "phone" not in response.json()
     assert "password" not in response.text.lower()
 
 

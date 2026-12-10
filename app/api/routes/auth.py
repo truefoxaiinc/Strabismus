@@ -48,6 +48,8 @@ async def register(payload: RegisterRequest, db: DbSession) -> User:
         email=payload.email.lower(),
         password_hash=hash_password(payload.password),
         full_name=payload.full_name.strip(),
+        gender=payload.gender.strip() if payload.gender else None,
+        country=payload.country.strip() if payload.country else None,
     )
     db.add(user)
     try:

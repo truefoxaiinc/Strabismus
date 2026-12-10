@@ -11,10 +11,18 @@ async def test_get_and_update_profile(authenticated_client: AsyncClient):
 
     updated = await authenticated_client.patch(
         "/api/v1/users/me",
-        json={"full_name": "Updated User", "phone": "+1 555 0100", "date_of_birth": "1998-04-23"},
+        json={
+            "full_name": "Updated User",
+            "gender": "non-binary",
+            "country": "Canada",
+            "date_of_birth": "1998-04-23",
+        },
     )
     assert updated.status_code == 200
     assert updated.json()["full_name"] == "Updated User"
+    assert updated.json()["gender"] == "non-binary"
+    assert updated.json()["country"] == "Canada"
+    assert "phone" not in updated.json()
     assert updated.json()["date_of_birth"] == "1998-04-23"
 
 

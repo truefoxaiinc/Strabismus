@@ -7,6 +7,9 @@
 3. Add `Authorization: Bearer <access_token>` to protected calls.
 4. On `401`, refresh once and retry once. If refresh fails, return to login.
 
+Registration and the `/api/v1/users/me` profile endpoint support optional `gender` and `country`
+fields. Phone numbers are not collected or returned.
+
 ## Recommended privacy-first screening flow
 
 ```text

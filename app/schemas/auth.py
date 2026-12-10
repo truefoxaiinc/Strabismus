@@ -5,6 +5,8 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=10, max_length=128)
     full_name: str = Field(min_length=2, max_length=150)
+    gender: str | None = Field(default=None, max_length=50)
+    country: str | None = Field(default=None, max_length=100)
 
 
 class LoginRequest(BaseModel):
